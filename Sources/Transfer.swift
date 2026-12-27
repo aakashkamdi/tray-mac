@@ -63,7 +63,7 @@ enum Transfer {
 
 struct Shot: Identifiable {
   let id: Int
-  let file: Original
+  var file: Original
   let preview: NSImage
   let phone: Bool
   init(_ incoming: Incoming, id: Int, phone: Bool) {

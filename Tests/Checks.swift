@@ -217,6 +217,13 @@ import UniformTypeIdentifiers
     let next = Model()
     next.restore(history.restore())
     precondition(next.all.map(\.file) == m.all.map(\.file))
+    let place = m.all.map(\.id)
+    let newURL = root.appendingPathComponent("renamed.jpg")
+    try FileManager.default.moveItem(at: jpg.file.url, to: newURL)
+    m.rename([jpg.file: Original(newURL)!])
+    precondition(m.all.map(\.id) == place && m.all[0].file.url == newURL && m.all[0].file.current)
+    precondition(history.restore().first?.0.first?.file == m.all[0].file)
+    print("PASS renamed original keeps its place and history")
     precondition(c.delay == .sixty && PreviewDelay.read(pref) == .sixty)
     let timerMenu = c.trayMenu().item(withTitle: "Hide Preview After")!.submenu!
     precondition(timerMenu.items.map(\.title) == ["10 Seconds", "30 Seconds", "60 Seconds (Default)", "Never"])

@@ -147,6 +147,12 @@ final class TrayPanel: NSPanel {
           if !items.isEmpty { self.model.dismiss(items) }
         }
       },
+      renamed: { [weak self] moved in
+        DispatchQueue.main.async {
+          guard let self, self.generation == id else { return }
+          self.model.rename(moved)
+        }
+      },
       receivedDrop: { [weak self] files, time in
         DispatchQueue.main.async {
           guard let self, self.generation == id else { return }

@@ -18,11 +18,17 @@ import Foundation
     try data.write(to: drop.appendingPathComponent("IMG_1111.png"))
     let gate = DispatchSemaphore(value: 0)
     let removed = DispatchSemaphore(value: 0)
+    let renamed = DispatchSemaphore(value: 0)
+    var moves = [Original: Original]()
     var results = [[Incoming]]()
     var revealed = Set<Original>()
     let watcher = Intake(
       folders: Folders(mac: mac, downloads: drop), unavailable: { _ in fatalError("unavailable") },
       removed: { _ in removed.signal() },
+      renamed: { moved in
+        moves.merge(moved) { $1 }
+        renamed.signal()
+      },
       receivedDrop: { files, _ in revealed.formUnion(files) }
     ) { items, phone in
       print("delivered", items.count, phone, items.map { $0.file.url.lastPathComponent })
@@ -79,6 +85,15 @@ import Foundation
       precondition(untouched == data)
     }
     print("PASS only tagged AirDrops trigger Finder handling, including PDF, image batch intact")
+    while removed.wait(timeout: .now()) == .success {}
+    let before = Original(other)!
+    let after = mac.appendingPathComponent("Renamed.png")
+    try fm.moveItem(at: other, to: after)
+    precondition(renamed.wait(timeout: .now() + 2) == .success)
+    precondition(moves == [before: Original(after)!])
+    precondition(removed.wait(timeout: .now()) == .timedOut)
+    precondition(gate.wait(timeout: .now() + 0.6) == .timedOut)
+    print("PASS a renamed screenshot is not a new capture")
     try fm.removeItem(at: file)
     precondition(removed.wait(timeout: .now() + 2) == .success)
     precondition(gate.wait(timeout: .now() + 0.6) == .timedOut)

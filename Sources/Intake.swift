@@ -20,6 +20,10 @@ struct Original: Codable, Hashable {
     nanos = s.st_mtimespec.tv_nsec
   }
   var current: Bool { Original(url) == self }
+  func renamed(from old: Original) -> Bool {
+    url != old.url && inode == old.inode && size == old.size && seconds == old.seconds
+      && nanos == old.nanos
+  }
   func thumbnail(limit: Int = 480) -> CGImage? {
     guard size > 0, current,
       let source = CGImageSourceCreateWithURL(url as CFURL, nil),
@@ -120,6 +124,7 @@ final class Intake {
   let deliver: ([Incoming], Bool) -> Void
   let unavailable: (URL) -> Void
   let removed: ([Original]) -> Void
+  let renamed: ([Original: Original]) -> Void
   private let queue = DispatchQueue(label: "local.zach.Tray.intake", qos: .userInitiated)
   private var sources = [DispatchSourceFileSystemObject]()
   private var known = [URL: [URL: Original]]()
@@ -131,12 +136,14 @@ final class Intake {
   private var now: Double { ProcessInfo.processInfo.systemUptime }
   init(
     folders: Folders, unavailable: @escaping (URL) -> Void, removed: @escaping ([Original]) -> Void,
+    renamed: @escaping ([Original: Original]) -> Void = { _ in },
     receivedDrop: @escaping (Set<Original>, Double) -> Void = { _, _ in },
     deliver: @escaping ([Incoming], Bool) -> Void
   ) {
     self.folders = folders
     self.unavailable = unavailable
     self.removed = removed
+    self.renamed = renamed
     self.receivedDrop = receivedDrop
     self.deliver = deliver
   }
@@ -218,11 +225,21 @@ final class Intake {
     }
     let previous = known.updateValue(snapshot, forKey: folder)
     guard let previous else { return }  // Never surface existing Desktop or Downloads contents.
-    let gone = previous.compactMap { url, file in snapshot[url] != file ? file : nil }
-    if !gone.isEmpty { removed(gone) }
+    var gone = Set(previous.compactMap { url, file in snapshot[url] != file ? file : nil })
+    // A renamed original isn't a new capture. Files still settling keep the normal path.
+    var moved = [Original: Original]()
     for (url, file) in snapshot where previous[url] != file {
-      candidates[url] = (file, now, now, folder)
+      if let old = gone.first(where: file.renamed(from:)), candidates[old.url] == nil,
+        !ready.contains(where: { $0.file == old })
+      {
+        gone.remove(old)
+        moved[old] = file
+      } else {
+        candidates[url] = (file, now, now, folder)
+      }
     }
+    if !gone.isEmpty { removed(Array(gone)) }
+    if !moved.isEmpty { renamed(moved) }
     schedule()
   }
   private func schedule() {

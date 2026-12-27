@@ -403,6 +403,18 @@ let actionBlue = Color(red: 0.015, green: 0.38, blue: 0.88)
       cancelSelection()
     }
   }
+  // A renamed original keeps its place, preview and selection.
+  func rename(_ moved: [Original: Original]) {
+    guard all.contains(where: { moved[$0.file] != nil }) else { return }
+    groups = groups.map { batch in
+      var batch = batch
+      for i in batch.shots.indices {
+        if let file = moved[batch.shots[i].file] { batch.shots[i].file = file }
+      }
+      return batch
+    }
+    history?.save(groups)
+  }
   func dismiss(_ items: [Shot]) {
     host?.closePreview()
     let gone = Set(items.map { $0.id })
