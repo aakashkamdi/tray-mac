@@ -432,21 +432,37 @@ let actionBlue = Color(red: 0.015, green: 0.38, blue: 0.88)
     // Resolve the range once per hover change, even in a long, expanded batch.
     rangePreview = shiftHeld && choosing ? hot.flatMap { range(to: $0) } : nil
   }
+  // The images a shift-click range or Select All can reach: the opened stack in
+  // compact mode, otherwise every image the Inbox is showing for this tab.
+  var visibleShots: [Shot] {
+    if mode == 0 {
+      guard unfolded, let stack = floating else { return [] }
+      return stack.shots
+    }
+    return lines.flatMap { row in
+      let limit = row.id == expandedBatchID ? row.shots.count : (row.phone ? 6 : 2)
+      return row.shots.prefix(limit)
+    }
+  }
   private func range(to id: Int) -> Set<Int>? {
     guard let anchor, selected.contains(anchor) else { return nil }
-    let order: [Shot]
-    if mode == 0 {
-      guard unfolded, let stack = floating else { return nil }
-      order = stack.shots
-    } else {
-      order = lines.flatMap { row in
-        let limit = row.id == expandedBatchID ? row.shots.count : (row.phone ? 6 : 2)
-        return row.shots.prefix(limit)
-      }
-    }
+    let order = visibleShots
     guard let a = order.firstIndex(where: { $0.id == anchor }),
       let b = order.firstIndex(where: { $0.id == id }) else { return nil }
     return Set(order[min(a, b)...max(a, b)].map(\.id))
+  }
+  // Command-A. Select everything on screen, including an opened stack or a whole tab.
+  @discardableResult
+  func selectAll() -> Bool {
+    let all = visibleShots
+    guard !all.isEmpty else { return false }
+    withAnimation(small) {
+      choosing = true
+      hot = nil
+      selected = Set(all.map(\.id))
+      anchor = all.first?.id
+    }
+    return true
   }
   func highlighted(_ shot: Shot) -> Bool {
     (rangePreview ?? selected).contains(shot.id)
