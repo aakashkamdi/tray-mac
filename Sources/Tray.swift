@@ -244,6 +244,8 @@ private struct SelectionBar: View {
           Text("\(m.hidden) hidden").font(.system(size: 11))
         } else if count == 1 {
           Text("Shift-click the last shot").font(.system(size: 11)).foregroundStyle(.secondary)
+        } else {
+          Text("⌘A selects everything").font(.system(size: 11)).foregroundStyle(.secondary)
         }
       }
       Spacer(minLength: 0)
@@ -298,7 +300,15 @@ struct Gallery: View {
       }
     }.frame(maxWidth: .infinity)
   }
+  private var emptyMessage: String {
+    switch m.filter {
+    case 1: return "No Mac screenshots"
+    case 2: return "No incoming images"
+    default: return "No screenshots yet"
+    }
+  }
   var body: some View {
+    let rows = m.lines
     VStack(spacing: 0) {
       HStack(spacing: 6) {
         HStack(spacing: 0) {
@@ -315,25 +325,26 @@ struct Gallery: View {
             }
           }
         Spacer()
-        Button {
-          withAnimation(m.small) {
-            if m.choosing {
-              m.cancelSelection()
-            } else {
-              m.choosing = true
-              m.hot = nil
+        if !rows.isEmpty {
+          Button {
+            withAnimation(m.small) {
+              if m.choosing {
+                m.cancelSelection()
+              } else {
+                m.choosing = true
+                m.hot = nil
+              }
             }
-          }
-        } label: {
-          Text(m.choosing ? "Done" : "Select").font(.system(size: 13, weight: glacier ? .semibold : .medium))
-            .foregroundStyle(
-              m.choosing ? Color(red: 0.01, green: 0.20, blue: 0.53) : (glacier ? GlacierGel.ink : .black.opacity(0.78))
-            ).padding(.horizontal, 5).frame(height: 29)
-        }.buttonStyle(Tactile())
+          } label: {
+            Text(m.choosing ? "Done" : "Select").font(.system(size: 13, weight: glacier ? .semibold : .medium))
+              .foregroundStyle(
+                m.choosing ? Color(red: 0.01, green: 0.20, blue: 0.53) : (glacier ? GlacierGel.ink : .black.opacity(0.78))
+              ).padding(.horizontal, 5).frame(height: 29)
+          }.buttonStyle(Tactile())
+        }
       }.padding(.horizontal, 19).frame(height: 59)
-      let rows = m.lines
       if rows.isEmpty {
-        Text("No screenshots yet").font(.system(size: 14)).foregroundStyle(.secondary).frame(
+        Text(emptyMessage).font(.system(size: 14)).foregroundStyle(.secondary).frame(
           maxWidth: .infinity, maxHeight: .infinity)
       } else {
         ScrollViewReader { reader in
@@ -366,7 +377,7 @@ struct Gallery: View {
             }
           }
       }
-      if m.choosing {
+      if m.choosing && !rows.isEmpty {
         Divider()
         SelectionBar(m: m).padding(.leading, 21).padding(.trailing, 13).frame(height: 43)
       }
