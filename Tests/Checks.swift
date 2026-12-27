@@ -167,6 +167,31 @@ import UniformTypeIdentifiers
     let blank = Model()
     precondition(!blank.selectAll() && !blank.choosing && blank.selected.isEmpty)
     print("PASS select all covers the visible tab and an empty Inbox selects nothing")
+    let all = m.visibleShots.count
+    m.query = "img"
+    let named = m.visibleShots
+    precondition(!named.isEmpty && named.count < all)
+    precondition(named.allSatisfy { $0.file.url.lastPathComponent.lowercased().hasPrefix("img") })
+    m.clearQuery()
+    precondition(m.visibleShots.count == all)
+    m.query = "screenshot"
+    precondition(m.visibleShots.count == 1)
+    m.clearQuery()
+    m.clearSelection()
+    precondition(m.step(.down, extending: false) && m.selected.count == 1)
+    let alone = m.selected
+    precondition(m.step(.down, extending: false) && m.selected.count == 1 && m.selected != alone)
+    precondition(m.step(.up, extending: false) && m.selected == alone)
+    precondition(m.step(.right, extending: true) && m.selected.isSuperset(of: alone))
+    m.cancelSelection()
+    m.host = c
+    m.show(1)
+    precondition(m.filter == 1 && pref.integer(forKey: Model.filterKey) == 1)
+    m.show()
+    precondition(m.filter == 1)
+    m.show(0)
+    m.host = nil
+    print("PASS type-ahead, arrow keys and the remembered tab share one visible list")
     m.choosing = true
     m.pick(group[0])
     m.pick(group[1])
