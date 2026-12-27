@@ -159,6 +159,17 @@ import UniformTypeIdentifiers
     m.choosing = true
     m.pick(group[0])
     m.pick(group[1])
+    m.cancelSelection()
+    precondition(!m.choosing && m.selected.isEmpty)
+    precondition(m.selectAll() && m.choosing && m.selected == Set(m.visibleShots.map(\.id)))
+    precondition(m.selected.count > 1 && m.hidden == 0)
+    m.cancelSelection()
+    let blank = Model()
+    precondition(!blank.selectAll() && !blank.choosing && blank.selected.isEmpty)
+    print("PASS select all covers the visible tab and an empty Inbox selects nothing")
+    m.choosing = true
+    m.pick(group[0])
+    m.pick(group[1])
     let menu = c.trayMenu()
     let themes = menu.item(withTitle: "Theme")!.submenu!
     let standard = themes.item(withTitle: "Default")!
