@@ -219,6 +219,10 @@ final class TrayPanel: NSPanel {
         if event.type == .keyDown {
           guard event.window === self.tray, !GrabView.dragging, !self.menuOpen else { return event }
           let flags = event.modifierFlags.intersection([.command, .control, .option, .shift])
+          if flags == .command && event.charactersIgnoringModifiers == "a" {
+            if !event.isARepeat { _ = self.model.selectAll() }
+            return nil
+          }
           if self.model.choosing {
             if flags == .command && event.charactersIgnoringModifiers == "c"
               && !self.model.selected.isEmpty {
